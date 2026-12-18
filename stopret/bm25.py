@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from math import isfinite
 
 import numpy as np
 from scipy import sparse
@@ -26,6 +27,12 @@ def tokenize(text: str) -> list[str]:
 class BM25:
     def __init__(self, docs_tokens: list[list[str]], k1: float = 1.5, b: float = 0.75,
                  epsilon: float = 0.25):
+        if not isfinite(k1) or k1 < 0:
+            raise ValueError("k1 must be finite and non-negative")
+        if not 0 <= b <= 1:
+            raise ValueError("b must be between 0 and 1")
+        if not isfinite(epsilon) or epsilon < 0:
+            raise ValueError("epsilon must be finite and non-negative")
         self.k1, self.b = k1, b
         self.n_docs = len(docs_tokens)
 

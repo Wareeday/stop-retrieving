@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from rank_bm25 import BM25Okapi
 
 from stopret.bm25 import BM25, tokenize
@@ -30,3 +31,19 @@ def test_unknown_terms_are_ignored():
     bm25 = BM25([tokenize(d) for d in DOCS])
     assert np.all(bm25.scores(["zzzunknown"]) == 0)
     assert bm25.max_possible(["zzzunknown"]) == 0
+
+
+@pytest.mark.parametrize(("name", "value"), [
+    ("k1", -1), ("k1", np.nan), ("k1", np.inf),
+    ("b", -0.1), ("b", 1.1), ("b", np.nan),
+    ("epsilon", -1), ("epsilon", np.nan), ("epsilon", np.inf),
+])
+def test_invalid_parameters_are_rejected(name, value):
+    with pytest.raises(ValueError, match=name):
+        BM25([["cat"], ["dog"]], **{name: value})
+
+
+@pytest.mark.parametrize("b", [0, 1])
+def test_parameter_boundaries_are_accepted(b):
+    bm25 = BM25([["cat"], ["dog"], ["mouse"]], k1=0, b=b, epsilon=0)
+    assert np.isfinite(bm25.scores(["cat"])).all()
