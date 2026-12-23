@@ -52,3 +52,19 @@ def test_empty_document_keeps_negative_idf_floor_and_reference_scores():
     np.testing.assert_allclose(scores, reference.get_scores(["common", "rare"]))
     assert np.isfinite(scores).all()
     assert scores[1] == 0
+
+
+@pytest.mark.parametrize(("name", "value"), [
+    ("k1", -1), ("k1", np.nan), ("k1", np.inf),
+    ("b", -0.1), ("b", 1.1), ("b", np.nan),
+    ("epsilon", -1), ("epsilon", np.nan), ("epsilon", np.inf),
+])
+def test_invalid_parameters_are_rejected(name, value):
+    with pytest.raises(ValueError, match=name):
+        BM25([["cat"], ["dog"]], **{name: value})
+
+
+@pytest.mark.parametrize("b", [0, 1])
+def test_parameter_boundaries_are_accepted(b):
+    bm25 = BM25([["cat"], ["dog"], ["mouse"]], k1=0, b=b, epsilon=0)
+    assert np.isfinite(bm25.scores(["cat"])).all()
