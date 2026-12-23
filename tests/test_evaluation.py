@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from stopret.evaluation import (
+    fixed_points,
     frontier_auc,
     outcome,
     paired_bootstrap_vs_fixed,
@@ -25,6 +26,20 @@ def test_outcome_requires_one_stop_per_question(stops):
 def test_outcome_rejects_fractional_stops():
     with pytest.raises(ValueError, match="integer"):
         outcome(np.array([[False, True]]), np.array([1.5]))
+
+
+def test_full_support_recall_on_known_rankings():
+    # One passage per hop. The second question needs both documents.
+    rankings = [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]
+    gold = [{1}, {4, 6}, {8}, {13}]
+    sufficient = np.array([
+        [required.issubset(ranking[:k]) for k in range(1, 4)]
+        for ranking, required in zip(rankings, gold)
+    ])
+
+    assert fixed_points(sufficient) == [(1.0, 0.25), (2.0, 0.5), (3.0, 0.75)]
+    assert outcome(sufficient, np.array([1, 2, 2, 3])) == (2.0, 0.5)
+    assert outcome(sufficient[-1:], np.array([3])) == (3.0, 0.0)
 
 
 def test_outcome_uses_one_indexed_stops():
