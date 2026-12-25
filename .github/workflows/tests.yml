@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt requests
+
+      # The dataset smoke tests skip themselves when data/raw is absent,
+      # so this runs the offline suite with no downloads or API keys.
+      # requests is listed in the dev extras in pyproject.toml and is
+      # needed by tests/test_requests_example.py.
+      - name: Run tests
+        run: python -m pytest -q
