@@ -47,6 +47,16 @@ def test_outcome_uses_one_indexed_stops():
     assert outcome(sufficient, np.array([1, 2])) == (1.5, 0.5)
 
 
+def test_recall_at_budget_uses_best_recall_at_tied_cost():
+    points = [(1, 0.25), (2, 0.50), (2, 0.75), (3, 1.0)]
+    for curve in (points, points[::-1]):
+        # At two hops the better point wins. Both neighbouring segments
+        # interpolate through 0.75, regardless of the order of the tie.
+        assert recall_at_budget(curve, 2) == 0.75
+        assert recall_at_budget(curve, 1.5) == 0.50
+        assert recall_at_budget(curve, 2.5) == 0.875
+
+
 @pytest.mark.parametrize(
     "evaluate", [upper_hull, lambda points: recall_at_budget(points, 1),
                  lambda points: frontier_auc(points, 2)]
